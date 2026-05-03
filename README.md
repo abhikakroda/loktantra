@@ -4,6 +4,55 @@ A **nonpartisan**, multipage web guide to **India’s electoral process**: regis
 
 ---
 
+## Challenge submission summary
+
+### Public repository
+
+- **GitHub:** [https://github.com/abhikakroda/loktantra](https://github.com/abhikakroda/loktantra)
+
+### Chosen vertical
+
+- **Vertical:** Civic Education / Public Information  
+- **Persona:** First-time and low-confidence voters in India (18+, multilingual, mobile-first users), plus general citizens needing simple election process guidance.
+
+### Smart assistant logic (dynamic behavior)
+
+- Uses **conversation context** (`messages[]`) and validates shape/size before model calls.
+- Applies **language-aware responses**:
+  - defaults to English
+  - supports Hindi and additional UI translation flow for selected interface language
+- Enforces **safety and relevance constraints** (nonpartisan civic assistant).
+- Handles dynamic outcomes:
+  - invalid request -> 4xx with explicit error
+  - missing Gemini key -> 503
+  - upstream model failure -> sanitized 502
+  - high traffic -> rate-limited 429
+
+### Google Services integration
+
+- **Google Gemini API** via `@google/generative-ai`
+  - `src/app/api/assistant/route.ts` (streaming assistant responses)
+  - `src/app/api/i18n/translate-chunk/route.ts` (chunk-based UI translation)
+- Optional Google site verification in metadata:
+  - `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION`
+
+### Approach and logic
+
+1. Build a clear multipage civic-learning surface (registration, timeline, elections, quiz, FAQ, glossary).
+2. Add a practical, real-time assistant for user-specific questions.
+3. Protect APIs with validation, rate limiting, no-store headers, and safe error handling.
+4. Keep UI inclusive and practical (keyboard focus, skip link, responsive layout, plain language).
+5. Keep codebase maintainable (typed modules, shared constants, reusable components).
+
+### Assumptions made
+
+- Users primarily need **process clarity**, not political analysis.
+- Real-time election dates and administrative details may change; users should verify with official portals.
+- This project is educational and non-transactional (not a government filing system).
+- Gemini key may be absent in local/dev mode; app should still render gracefully.
+
+---
+
 ## What this project does
 
 
@@ -100,11 +149,15 @@ npm install
 
 To enable the **Election assistant** (Gemini):
 
-1. Create a file named `**.env.local`** in the project root (same level as `package.json`).
+1. Create a file named `.env.local` in the project root (same level as `package.json`).
 2. Add:
 
 ```bash
 GEMINI_API_KEY=your_key_here
+# Optional (recommended for metadata consistency)
+NEXT_PUBLIC_SITE_URL=https://your-domain.example
+# Optional (if using Google Search Console verification)
+NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION=your_verification_token
 ```
 
 Get a key from [Google AI Studio](https://aistudio.google.com/apikey) or your Google Cloud project, depending on how you provision Gemini.
@@ -136,6 +189,12 @@ npm run start
 npm run lint
 ```
 
+### 7. Tests
+
+```bash
+npm run test:run
+```
+
 ---
 
 ## NPM scripts
@@ -147,6 +206,8 @@ npm run lint
 | **Build**   | `npm run build` | Production build.                                |
 | **Start**   | `npm run start` | Serve the production build locally.              |
 | **Lint**    | `npm run lint`  | ESLint (Next.js config).                         |
+| **Test**    | `npm run test`  | Watch-mode unit tests.                           |
+| **Test CI** | `npm run test:run` | One-shot unit tests.                          |
 
 
 ---
@@ -170,6 +231,21 @@ Use this as a checklist for onboarding or shipping.
 - **Visual direction:** Calm “parchment and ink” base with a **blue→warm spectrum** accent (inspired by contemporary Indian tech branding patterns such as Sarvam’s published spectrum language — not their assets).  
 - **Accessibility:** Shared `.ui-focus` keyboard focus style in `globals.css`; prefer keeping interactive elements using it.  
 - **Global CSS** must be imported from the **root server** `layout.tsx` (not from a client-only root layout) so Tailwind and tokens load correctly.
+
+---
+
+## Evaluation focus mapping
+
+This section maps directly to the challenge rubric.
+
+| Focus area | How this project addresses it |
+|-----------|--------------------------------|
+| **Code Quality** | Typed Next.js App Router code, modular components, shared `constants.ts`, reusable context/hooks, readable route structure. |
+| **Security** | CSP + hardened headers in `next.config.ts`, input validation, rate limiting, no-store API responses, sanitized upstream errors, strict JSON checks. |
+| **Efficiency** | Static prerendering for core pages, dynamic import for non-critical widgets (`ElectionAssistant`, language selector), chunked translation API calls. |
+| **Testing** | `vitest` setup with unit tests for API safety helpers in `src/lib/apiSafety.test.ts`. |
+| **Accessibility** | Skip-to-content link, keyboard-focus styling (`.ui-focus`), semantic controls/buttons, responsive layout and readable typography. |
+| **Google Services** | Gemini integration for assistant + translation route (`@google/generative-ai`), optional Google site verification metadata. |
 
 ---
 

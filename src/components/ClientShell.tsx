@@ -2,10 +2,17 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
-import ElectionAssistant from '@/components/ElectionAssistant';
-import LanguageCornerSelector from '@/components/LanguageCornerSelector';
 import { LanguageProvider, useLanguage } from '@/context/LanguageContext';
+
+const ElectionAssistant = dynamic(() => import('@/components/ElectionAssistant'), {
+  ssr: false,
+});
+const LanguageCornerSelector = dynamic(
+  () => import('@/components/LanguageCornerSelector'),
+  { ssr: false }
+);
 
 const NAV_HREFS = ['/', '/voter-registration', '/future-force-avr', '/elections', '/timeline', '/quiz', '/faq', '/glossary'] as const;
 const NAV_KEYS = ['home', 'register', 'avr', 'elections', 'timeline', 'quiz', 'faq', 'glossary'] as const;
@@ -33,6 +40,12 @@ function ShellInner({ children }: { children: React.ReactNode }) {
 
   return (
     <>
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[200] focus:rounded-md focus:bg-cream focus:px-3 focus:py-2 focus:text-sm focus:text-navy ui-focus"
+      >
+        Skip to main content
+      </a>
       {i18nLoading && (
         <div
           className="fixed top-16 left-1/2 z-[120] -translate-x-1/2 rounded-full border border-border bg-cream px-4 py-2 text-xs font-medium text-navy shadow-md font-lang-picker"
@@ -71,6 +84,7 @@ function ShellInner({ children }: { children: React.ReactNode }) {
                   <Link
                     key={link.href}
                     href={link.href}
+                    aria-current={active ? 'page' : undefined}
                     className={`px-2.5 xl:px-3 py-2 rounded-md text-sm font-medium transition-colors font-lang-picker ${
                       active
                         ? 'text-navy bg-cream-warm border border-border-lt'
@@ -115,6 +129,7 @@ function ShellInner({ children }: { children: React.ReactNode }) {
                     key={link.href}
                     href={link.href}
                     onClick={() => setMobileMenuOpen(false)}
+                    aria-current={active ? 'page' : undefined}
                     className={`block px-3 py-2.5 rounded-md text-base font-medium font-lang-picker ${
                       active ? 'text-navy bg-cream border border-border-lt' : 'text-text2 hover:text-navy hover:bg-cream'
                     }`}
@@ -128,7 +143,7 @@ function ShellInner({ children }: { children: React.ReactNode }) {
         )}
       </nav>
 
-      <main>{children}</main>
+      <main id="main-content">{children}</main>
 
       <footer className="bg-navy text-cream/45 py-12 mt-20 border-t border-navy-mid">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">

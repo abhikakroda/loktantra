@@ -77,62 +77,46 @@ async function translateFullViaApi(
 }
 
 export function LanguageProvider({ children }: { children: React.ReactNode }) {
-  const [lang, setLangState] = useState<SiteLang>('en');
-  const [ready, setReady] = useState(false);
-  const [flat, setFlat] = useState<Record<string, string>>(() => buildFlatEnglish());
-  const [i18nLoading, setI18nLoading] = useState(false);
-  const [i18nError, setI18nError] = useState<string | null>(null);
+  const [lang, setLangState] = useState<SiteLang>(() => {
+    if (typeof window === 'undefined') return 'en';
+    try {
+      const stored = localStorage.getItem(STORAGE_KEY);
+      return isSiteLang(stored) ? stored : 'en';
+    } catch {
+      return 'en';
+    }
+  });
+  const [translatedFlat, setTranslatedFlat] = useState<Record<string, string> | null>(null);
+  const [i18nLoadingState, setI18nLoadingState] = useState(false);
+  const [i18nErrorState, setI18nErrorState] = useState<string | null>(null);
   const loadSeq = useRef(0);
 
   useEffect(() => {
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY);
-      if (isSiteLang(stored)) {
-        setLangState(stored);
-      }
-    } catch {
-      /* private mode */
-    }
-    setReady(true);
-  }, []);
-
-  useEffect(() => {
-    if (!ready) return;
     try {
       localStorage.setItem(STORAGE_KEY, lang);
     } catch {
       /* ignore */
     }
     document.documentElement.lang = lang;
-  }, [lang, ready]);
+  }, [lang]);
 
   useEffect(() => {
-    if (!ready) return;
     const seq = ++loadSeq.current;
-    setI18nError(null);
 
-    if (lang === 'en') {
-      setFlat(buildFlatEnglish());
-      setI18nLoading(false);
-      return;
-    }
-
-    if (lang === 'hi') {
-      setFlat(buildFlatHindi());
-      setI18nLoading(false);
+    if (lang === 'en' || lang === 'hi') {
       return;
     }
 
     let cancelled = false;
-    setI18nError(null);
     (async () => {
+      setI18nErrorState(null);
       try {
         const cached = localStorage.getItem(cacheKey(lang));
         if (cached) {
           const parsed = JSON.parse(cached) as Record<string, string>;
           if (seq === loadSeq.current) {
-            setFlat(parsed);
-            setI18nLoading(false);
+            setTranslatedFlat(parsed);
+            setI18nLoadingState(false);
           }
           return;
         }
@@ -140,8 +124,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
         /* ignore bad cache */
       }
 
-      setI18nLoading(true);
-      setFlat(buildFlatEnglish());
+      setI18nLoadingState(true);
       const source = buildFlatEnglish();
       try {
         const translated = await translateFullViaApi(lang, source);
@@ -151,20 +134,29 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
         } catch {
           /* quota */
         }
-        setFlat(translated);
-        setI18nLoading(false);
+        setTranslatedFlat(translated);
+        setI18nLoadingState(false);
       } catch (e) {
         if (cancelled || seq !== loadSeq.current) return;
-        setI18nError(e instanceof Error ? e.message : 'Translation failed');
-        setFlat(source);
-        setI18nLoading(false);
+        setI18nErrorState(e instanceof Error ? e.message : 'Translation failed');
+        setTranslatedFlat(null);
+        setI18nLoadingState(false);
       }
     })();
 
     return () => {
       cancelled = true;
     };
-  }, [lang, ready]);
+  }, [lang]);
+
+  const flat = useMemo(() => {
+    if (lang === 'en') return buildFlatEnglish();
+    if (lang === 'hi') return buildFlatHindi();
+    return translatedFlat ?? buildFlatEnglish();
+  }, [lang, translatedFlat]);
+
+  const i18nLoading = lang === 'en' || lang === 'hi' ? false : i18nLoadingState;
+  const i18nError = lang === 'en' || lang === 'hi' ? null : i18nErrorState;
 
   const t = useCallback(
     (key: string) => {
@@ -184,13 +176,13 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     () => ({
       lang,
       setLang,
-      ready,
+      ready: true,
       flat,
       i18nLoading,
       i18nError,
       t,
     }),
-    [lang, setLang, ready, flat, i18nLoading, i18nError, t]
+    [lang, setLang, flat, i18nLoading, i18nError, t]
   );
 
   return (

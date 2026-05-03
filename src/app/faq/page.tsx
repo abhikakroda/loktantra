@@ -53,7 +53,7 @@ export default function FAQPage() {
           </div>
 
           <div className="space-y-4">
-            {filteredFAQ.map((item, index) => {
+            {filteredFAQ.map((item) => {
               const ci = FAQ_DATA.findIndex((f) => f.questions.includes(item));
               const qi = FAQ_DATA[ci]?.questions.indexOf(item) ?? 0;
               const globalIndex = ci * 100 + qi;

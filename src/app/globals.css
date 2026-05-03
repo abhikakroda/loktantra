@@ -24,10 +24,10 @@
   --color-spectrum-mist: #8fa3b8;
   --color-spectrum-sand: #d4a574;
   --color-spectrum-orange: #b8572f;
-  --font-serif: "Cormorant Garamond", Georgia, serif;
-  --font-sans: "DM Sans", sans-serif;
-  --font-devanagari: "Noto Serif Devanagari", "Cormorant Garamond", serif;
-  --font-mono: "Space Mono", monospace;
+  --font-serif: var(--font-cormorant), Georgia, serif;
+  --font-sans: var(--font-dm-sans), sans-serif;
+  --font-devanagari: var(--font-noto-serif-devanagari), var(--font-cormorant), serif;
+  --font-mono: var(--font-space-mono), monospace;
 }
 
 body {
@@ -53,7 +53,7 @@ body {
 
 /* Multi-script labels in the language picker (Noto Sans loaded in layout) */
 .font-lang-picker {
-  font-family: "Noto Sans", "DM Sans", system-ui, sans-serif;
+  font-family: var(--font-noto-sans), var(--font-dm-sans), system-ui, sans-serif;
 }
 
 h1, h2, h3, h4, h5, h6 {
